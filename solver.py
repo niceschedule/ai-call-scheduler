@@ -19,6 +19,8 @@ from __future__ import annotations
 import argparse
 import csv
 import json
+import math
+import os
 import random
 import re
 from collections import Counter, defaultdict
@@ -316,7 +318,32 @@ def vacation_break_line(rule: str, name: str, day: date, code: str, locked: bool
     return line + " The day is locked." if locked else line
 
 
+def max_time_seconds() -> float:
+    """The solve time limit: 60 seconds, or SOLVER_MAX_TIME_S when it is set.
+
+    Raise it for a large solve that ends FEASIBLE (docs/troubleshooting.md).
+    Tests of programs that call this solver and check only the shape of the
+    output lower it. A short limit can stop the search before it finds the
+    best schedule. A value that is not a positive number stops the solve with
+    a message.
+    """
+    raw = os.environ.get("SOLVER_MAX_TIME_S")
+    if raw is None:
+        return 60
+    try:
+        value = float(raw)
+    except ValueError:
+        value = math.nan
+    if not math.isfinite(value) or value <= 0:
+        raise SystemExit(
+            f"SOLVER_MAX_TIME_S must be a positive number of seconds, not {raw!r}. "
+            "Unset it to use the 60-second default."
+        )
+    return value
+
+
 def solve(config_path: Path, verbose: bool = False) -> int:
+    time_limit = max_time_seconds()
     # The config file tells the solver where to find input CSVs, where to write
     # output, and how strongly to weight soft preferences.
     config = load_config(config_path)
@@ -861,7 +888,7 @@ def solve(config_path: Path, verbose: bool = False) -> int:
     model.Minimize(sum(objective_terms))
 
     solver = cp_model.CpSolver()
-    solver.parameters.max_time_in_seconds = 60
+    solver.parameters.max_time_in_seconds = time_limit
     # Reproducible by default: same inputs always produce the same schedule on
     # any machine. That lets the article show a specific arrangement and have
     # it actually match what a reader gets when they run the solver.
