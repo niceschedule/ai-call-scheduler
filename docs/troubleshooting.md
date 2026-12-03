@@ -138,10 +138,10 @@ One person holds Saturday and Sunday of a block, so the two days must need the s
 
 ### Status: `FEASIBLE` (instead of `OPTIMAL`)
 
-The solver hit its 60-second time limit before proving optimality. The schedule is still valid — every hard rule was respected — it just may not be the *most* fair option. For dummy data this should never happen; for larger real-world inputs, you can either:
+The solver hit its time limit (60 seconds unless `SOLVER_MAX_TIME_S` is set) before proving optimality. The schedule is still valid — every hard rule was respected — it just may not be the *most* fair option. For dummy data this should never happen; for larger real-world inputs, you can either:
 
 - Accept it (the schedule is correct, just possibly slightly imbalanced)
-- Raise the time limit in `solver.py` (search for the `cp_model.CpSolver()` block and look for the time-limit field)
+- Raise the time limit: set the environment variable `SOLVER_MAX_TIME_S` to a number of seconds, for example `SOLVER_MAX_TIME_S=180 python3 scripts/py scripts/run_my_schedule.py`
 - Reduce the size of the solve window (one month at a time, not three)
 
 ---
